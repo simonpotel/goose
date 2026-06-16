@@ -105,11 +105,17 @@ export default function ExtensionModal({
     const headersEdited = formData.headers.some((header) => header.isEdited === true);
     const headersAdded = formData.headers.length > initialData.headers.length;
     const headersRemoved = formData.headers.length < initialData.headers.length;
+    const headersToggled = formData.headers.some(
+      (header, i) => i < initialData.headers.length && header.enabled !== initialData.headers[i].enabled
+    );
 
     // Check if any environment variables have been modified
     const envVarsChanged = formData.envVars.some((envVar) => envVar.isEdited === true);
     const envVarsAdded = formData.envVars.length > initialData.envVars.length;
     const envVarsRemoved = formData.envVars.length < initialData.envVars.length;
+    const envVarsToggled = formData.envVars.some(
+      (envVar, i) => i < initialData.envVars.length && envVar.enabled !== initialData.envVars[i].enabled
+    );
 
     // Check if there are pending environment variables or headers being typed
     const hasPendingInput = hasPendingEnvVars || hasPendingHeaders;
@@ -123,9 +129,11 @@ export default function ExtensionModal({
       headersEdited ||
       headersAdded ||
       headersRemoved ||
+      headersToggled ||
       envVarsChanged ||
       envVarsAdded ||
       envVarsRemoved ||
+      envVarsToggled ||
       hasPendingInput
     );
   };
@@ -223,6 +231,18 @@ export default function ExtensionModal({
       ...formData,
       headers: newHeaders,
     });
+  };
+
+  const handleToggleHeader = (index: number) => {
+    const newHeaders = [...formData.headers];
+    newHeaders[index].enabled = newHeaders[index].enabled === false ? true : false;
+    setFormData({ ...formData, headers: newHeaders });
+  };
+
+  const handleToggleEnvVar = (index: number) => {
+    const newEnvVars = [...formData.envVars];
+    newEnvVars[index].enabled = newEnvVars[index].enabled === false ? true : false;
+    setFormData({ ...formData, envVars: newEnvVars });
   };
 
   const handlePendingHeaderChange = useCallback(
@@ -459,6 +479,7 @@ export default function ExtensionModal({
                       onAdd={handleAddEnvVar}
                       onRemove={handleRemoveEnvVar}
                       onChange={handleEnvVarChange}
+                      onToggle={handleToggleEnvVar}
                       submitAttempted={submitAttempted}
                       onPendingInputChange={handlePendingEnvVarChange}
                     />
@@ -477,6 +498,7 @@ export default function ExtensionModal({
                       onAdd={handleAddHeader}
                       onRemove={handleRemoveHeader}
                       onChange={handleHeaderChange}
+                      onToggle={handleToggleHeader}
                       submitAttempted={submitAttempted}
                       onPendingInputChange={handlePendingHeaderChange}
                     />

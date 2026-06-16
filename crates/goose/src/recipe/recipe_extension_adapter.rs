@@ -18,6 +18,8 @@ enum RecipeExtensionConfigInternal {
         envs: Envs,
         #[serde(default)]
         env_keys: Vec<String>,
+        #[serde(default)]
+        disabled_env_keys: Vec<String>,
         timeout: Option<u64>,
         #[serde(default)]
         bundled: Option<bool>,
@@ -59,7 +61,11 @@ enum RecipeExtensionConfigInternal {
         #[serde(default)]
         env_keys: Vec<String>,
         #[serde(default)]
+        disabled_env_keys: Vec<String>,
+        #[serde(default)]
         headers: HashMap<String, String>,
+        #[serde(default)]
+        disabled_headers: HashMap<String, String>,
         timeout: Option<u64>,
         #[serde(default)]
         socket: Option<String>,
@@ -121,6 +127,7 @@ impl From<RecipeExtensionConfigInternal> for ExtensionConfig {
                 args,
                 envs,
                 env_keys,
+                disabled_env_keys,
                 timeout,
                 bundled,
                 available_tools
@@ -140,7 +147,9 @@ impl From<RecipeExtensionConfigInternal> for ExtensionConfig {
                 uri,
                 envs,
                 env_keys,
+                disabled_env_keys,
                 headers,
+                disabled_headers,
                 timeout,
                 socket,
                 bundled,

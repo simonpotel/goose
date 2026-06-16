@@ -518,6 +518,7 @@ fn apply_claude_desktop_candidate(
                 args: server.args,
                 envs: Envs::new(server.env),
                 env_keys: Vec::new(),
+                disabled_env_keys: Vec::new(),
                 timeout: Some(crate::config::DEFAULT_EXTENSION_TIMEOUT),
                 bundled: None,
                 available_tools: Vec::new(),

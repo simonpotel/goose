@@ -351,6 +351,7 @@ fn mcp_server_to_extension_config(mcp_server: McpServer) -> Result<ExtensionConf
                 args: stdio.args,
                 envs: Envs::new(stdio.env.into_iter().map(|e| (e.name, e.value)).collect()),
                 env_keys: vec![],
+                disabled_env_keys: vec![],
                 timeout,
                 bundled: Some(false),
                 available_tools: vec![],
@@ -364,11 +365,13 @@ fn mcp_server_to_extension_config(mcp_server: McpServer) -> Result<ExtensionConf
                 uri: http.url,
                 envs: Envs::default(),
                 env_keys: vec![],
+                disabled_env_keys: vec![],
                 headers: http
                     .headers
                     .into_iter()
                     .map(|h| (h.name, h.value))
                     .collect(),
+                disabled_headers: std::collections::HashMap::new(),
                 timeout,
                 socket: None,
                 bundled: Some(false),
@@ -2976,6 +2979,7 @@ mod tests {
                 .into()
             ),
             env_keys: vec![],
+            disabled_env_keys: vec![],
             timeout: None,
             bundled: Some(false),
             available_tools: vec![],
@@ -2992,10 +2996,12 @@ mod tests {
             uri: "https://api.githubcopilot.com/mcp/".into(),
             envs: Envs::default(),
             env_keys: vec![],
+            disabled_env_keys: vec![],
             headers: HashMap::from([(
                 "Authorization".into(),
                 "Bearer ghp_xxxxxxxxxxxx".into()
             )]),
+            disabled_headers: HashMap::new(),
             timeout: None,
             socket: None,
             bundled: Some(false),

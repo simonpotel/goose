@@ -179,6 +179,8 @@ pub enum ExtensionConfig {
         envs: Envs,
         #[serde(default)]
         env_keys: Vec<String>,
+        #[serde(default)]
+        disabled_env_keys: Vec<String>,
         timeout: Option<u64>,
         #[serde(default)]
         bundled: Option<bool>,
@@ -231,7 +233,11 @@ pub enum ExtensionConfig {
         #[serde(default)]
         env_keys: Vec<String>,
         #[serde(default)]
+        disabled_env_keys: Vec<String>,
+        #[serde(default)]
         headers: HashMap<String, String>,
+        #[serde(default)]
+        disabled_headers: HashMap<String, String>,
         // NOTE: set timeout to be optional for compatibility.
         // However, new configurations should include this field.
         timeout: Option<u64>,
@@ -310,7 +316,9 @@ impl ExtensionConfig {
             uri: uri.into(),
             envs: Envs::default(),
             env_keys: Vec::new(),
+            disabled_env_keys: Vec::new(),
             headers: HashMap::new(),
+            disabled_headers: HashMap::new(),
             description: description.into(),
             timeout: Some(timeout.into()),
             socket: None,
@@ -331,6 +339,7 @@ impl ExtensionConfig {
             args: vec![],
             envs: Envs::default(),
             env_keys: Vec::new(),
+            disabled_env_keys: Vec::new(),
             description: description.into(),
             timeout: Some(timeout.into()),
             bundled: None,
@@ -365,6 +374,7 @@ impl ExtensionConfig {
                 cmd,
                 envs,
                 env_keys,
+                disabled_env_keys,
                 timeout,
                 description,
                 bundled,
@@ -375,6 +385,7 @@ impl ExtensionConfig {
                 cmd,
                 envs,
                 env_keys,
+                disabled_env_keys,
                 args: args.into_iter().map(Into::into).collect(),
                 description,
                 timeout,
@@ -442,6 +453,7 @@ impl ExtensionConfig {
                 args,
                 envs,
                 env_keys,
+                disabled_env_keys: _,
                 timeout,
                 bundled,
                 available_tools,
@@ -454,6 +466,7 @@ impl ExtensionConfig {
                     args,
                     envs: Envs::new(merged),
                     env_keys: vec![],
+                    disabled_env_keys: vec![],
                     timeout,
                     bundled,
                     available_tools,
@@ -465,7 +478,9 @@ impl ExtensionConfig {
                 uri,
                 envs,
                 env_keys,
+                disabled_env_keys: _,
                 headers,
+                disabled_headers: _,
                 timeout,
                 socket,
                 bundled,
@@ -486,7 +501,9 @@ impl ExtensionConfig {
                     uri: substitute_env_vars(&uri, &merged),
                     envs: Envs::new(merged),
                     env_keys: vec![],
+                    disabled_env_keys: vec![],
                     headers,
+                    disabled_headers: HashMap::new(),
                     timeout,
                     socket,
                     bundled,
@@ -688,12 +705,14 @@ available_tools: []
                 m
             }),
             env_keys: vec![],
+            disabled_env_keys: vec![],
             headers: [(
                 "Authorization".to_string(),
                 "Bearer $AUTH_TOKEN".to_string(),
             )]
             .into_iter()
             .collect(),
+            disabled_headers: std::collections::HashMap::new(),
             timeout: None,
             socket: None,
             bundled: None,
@@ -709,12 +728,14 @@ available_tools: []
                 m
             }),
             env_keys: vec![],
+            disabled_env_keys: vec![],
             headers: [(
                 "Authorization".to_string(),
                 "Bearer secret".to_string(),
             )]
             .into_iter()
             .collect(),
+            disabled_headers: std::collections::HashMap::new(),
             timeout: None,
             socket: None,
             bundled: None,
@@ -730,6 +751,7 @@ available_tools: []
             args: vec![],
             envs: extension::Envs::default(),
             env_keys: vec![],
+            disabled_env_keys: vec![],
             timeout: None,
             bundled: None,
             available_tools: vec![],
@@ -741,6 +763,7 @@ available_tools: []
             args: vec![],
             envs: extension::Envs::default(),
             env_keys: vec![],
+            disabled_env_keys: vec![],
             timeout: None,
             bundled: None,
             available_tools: vec![],
@@ -755,6 +778,7 @@ available_tools: []
             args: vec![],
             envs: extension::Envs::default(),
             env_keys: vec!["MY_SECRET".into()],
+            disabled_env_keys: vec![],
             timeout: None,
             bundled: None,
             available_tools: vec![],
@@ -770,6 +794,7 @@ available_tools: []
                 m
             }),
             env_keys: vec![],
+            disabled_env_keys: vec![],
             timeout: None,
             bundled: None,
             available_tools: vec![],
@@ -783,12 +808,14 @@ available_tools: []
             uri: "https://example.com".into(),
             envs: extension::Envs::default(),
             env_keys: vec!["MY_SECRET".into()],
+            disabled_env_keys: vec![],
             headers: [(
                 "Authorization".to_string(),
                 "Bearer $MY_SECRET".to_string(),
             )]
             .into_iter()
             .collect(),
+            disabled_headers: std::collections::HashMap::new(),
             timeout: None,
             socket: None,
             bundled: None,
@@ -804,6 +831,7 @@ available_tools: []
                 m
             }),
             env_keys: vec![],
+            disabled_env_keys: vec![],
             headers: [("Authorization".to_string(), "Bearer secret_value".to_string())]
                 .into_iter()
                 .collect(),
@@ -821,7 +849,9 @@ available_tools: []
             uri: "https://example.com/mcp?api_key=$MY_SECRET".into(),
             envs: extension::Envs::default(),
             env_keys: vec!["MY_SECRET".into()],
+            disabled_env_keys: vec![],
             headers: std::collections::HashMap::new(),
+            disabled_headers: std::collections::HashMap::new(),
             timeout: None,
             socket: None,
             bundled: None,
@@ -837,7 +867,9 @@ available_tools: []
                 m
             }),
             env_keys: vec![],
+            disabled_env_keys: vec![],
             headers: std::collections::HashMap::new(),
+            disabled_headers: std::collections::HashMap::new(),
             timeout: None,
             socket: None,
             bundled: None,
@@ -857,6 +889,7 @@ available_tools: []
                 m
             }),
             env_keys: vec!["MY_SECRET".into()],
+            disabled_env_keys: vec![],
             timeout: None,
             bundled: None,
             available_tools: vec![],
@@ -872,6 +905,7 @@ available_tools: []
                 m
             }),
             env_keys: vec![],
+            disabled_env_keys: vec![],
             timeout: None,
             bundled: None,
             available_tools: vec![],
@@ -898,7 +932,9 @@ available_tools: []
             uri: "http://localhost:8080/mcp".into(),
             envs: extension::Envs::default(),
             env_keys: vec![],
+            disabled_env_keys: vec![],
             headers: std::collections::HashMap::new(),
+            disabled_headers: std::collections::HashMap::new(),
             timeout: None,
             socket: Some("@egress.sock".to_string()),
             bundled: None,
@@ -918,7 +954,9 @@ available_tools: []
             uri: "http://localhost:8080/mcp".into(),
             envs: extension::Envs::default(),
             env_keys: vec![],
+            disabled_env_keys: vec![],
             headers: std::collections::HashMap::new(),
+            disabled_headers: std::collections::HashMap::new(),
             timeout: None,
             socket: None,
             bundled: None,

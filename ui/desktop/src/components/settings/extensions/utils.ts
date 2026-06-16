@@ -31,11 +31,13 @@ export interface ExtensionFormData {
     key: string;
     value: string;
     isEdited?: boolean;
+    enabled?: boolean;
   }[];
   headers: {
     key: string;
     value: string;
     isEdited?: boolean;
+    enabled?: boolean;
   }[];
   installation_notes?: string;
 }
@@ -68,6 +70,7 @@ export function extensionToFormData(extension: FixedExtensionEntry): ExtensionFo
         key,
         value: value as string,
         isEdited: true, // We want to submit legacy values as secrets to migrate forward
+        enabled: true,
       }))
     );
   }
@@ -77,20 +80,50 @@ export function extensionToFormData(extension: FixedExtensionEntry): ExtensionFo
     envVars.push(
       ...extension.env_keys.map((key) => ({
         key,
-        value: '••••••••', // Placeholder for secret values
-        isEdited: false, // Mark as not edited initially
+        value: '••••••••',
+        isEdited: false,
+        enabled: true,
       }))
     );
   }
 
-  // Handle headers for streamable_http
+  const disabledEnvKeys = (extension as Record<string, unknown>)['disabled_env_keys'] as
+    | string[]
+    | undefined;
+  if (hasEnvs && disabledEnvKeys) {
+    envVars.push(
+      ...disabledEnvKeys.map((key) => ({
+        key,
+        value: '••••••••',
+        isEdited: false,
+        enabled: false,
+      }))
+    );
+  }
+
+  // Handle headers for streamable_http (active ones)
   let headers = [];
   if (extension.type === 'streamable_http' && 'headers' in extension && extension.headers) {
     headers.push(
       ...Object.entries(extension.headers).map(([key, value]) => ({
         key,
         value: value as string,
-        isEdited: false, // Mark as not edited initially
+        isEdited: false,
+        enabled: true,
+      }))
+    );
+  }
+
+  const disabledHeaders = (extension as Record<string, unknown>)['disabled_headers'] as
+    | Record<string, string>
+    | undefined;
+  if (extension.type === 'streamable_http' && disabledHeaders) {
+    headers.push(
+      ...Object.entries(disabledHeaders).map(([key, value]) => ({
+        key,
+        value: value as string,
+        isEdited: false,
+        enabled: false,
       }))
     );
   }
@@ -100,8 +133,8 @@ export function extensionToFormData(extension: FixedExtensionEntry): ExtensionFo
     description: extension.description || '',
     type:
       extension.type === 'frontend' ||
-      extension.type === 'inline_python' ||
-      extension.type === 'platform'
+        extension.type === 'inline_python' ||
+        extension.type === 'platform'
         ? 'stdio'
         : extension.type,
     cmd: extension.type === 'stdio' ? combineCmdAndArgs(extension.cmd, extension.args) : undefined,
@@ -120,31 +153,34 @@ export function extensionToFormData(extension: FixedExtensionEntry): ExtensionFo
 }
 
 export function createExtensionConfig(formData: ExtensionFormData): ExtensionConfig {
-  // Extract just the keys from env vars
-  const env_keys = formData.envVars.map(({ key }) => key).filter((key) => key.length > 0);
+  const activeEnvVars = formData.envVars.filter((v) => v.enabled !== false);
+  const disabledEnvVars = formData.envVars.filter((v) => v.enabled === false);
+  const env_keys = activeEnvVars.map(({ key }) => key).filter((key) => key.length > 0);
+  const disabled_env_keys = disabledEnvVars.map(({ key }) => key).filter((key) => key.length > 0);
 
   if (formData.type === 'stdio') {
-    // we put the cmd + args all in the form cmd field but need to split out into cmd + args
     const { cmd, args } = splitCmdAndArgs(formData.cmd || '');
-
     return {
       type: 'stdio',
       name: formData.name,
       description: formData.description,
-      cmd: cmd,
-      args: args,
+      cmd,
+      args,
       timeout: formData.timeout,
       ...(env_keys.length > 0 ? { env_keys } : {}),
+      ...(disabled_env_keys.length > 0 ? { disabled_env_keys } : {}),
     };
   } else if (formData.type === 'streamable_http') {
-    // Extract headers
     const headers = formData.headers
-      .filter(({ key, value }) => key.length > 0 && value.length > 0)
+      .filter(({ key, value, enabled }) => key.length > 0 && value.length > 0 && enabled !== false)
       .reduce(
-        (acc, header) => {
-          acc[header.key] = header.value;
-          return acc;
-        },
+        (acc, { key, value }) => { acc[key] = value; return acc; },
+        {} as Record<string, string>
+      );
+    const disabled_headers = formData.headers
+      .filter(({ key, value, enabled }) => key.length > 0 && value.length > 0 && enabled === false)
+      .reduce(
+        (acc, { key, value }) => { acc[key] = value; return acc; },
         {} as Record<string, string>
       );
 
@@ -155,10 +191,11 @@ export function createExtensionConfig(formData: ExtensionFormData): ExtensionCon
       timeout: formData.timeout,
       uri: formData.endpoint || '',
       ...(env_keys.length > 0 ? { env_keys } : {}),
+      ...(disabled_env_keys.length > 0 ? { disabled_env_keys } : {}),
       headers,
+      ...(Object.keys(disabled_headers).length > 0 ? { disabled_headers } : {}),
     };
   } else {
-    // For other types
     return {
       type: formData.type,
       name: formData.name,

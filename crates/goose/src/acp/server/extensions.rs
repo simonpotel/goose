@@ -278,6 +278,7 @@ fn goose_extension_to_config(
                     args: stdio.args,
                     envs: Envs::default(),
                     env_keys,
+                    disabled_env_keys: vec![],
                     timeout,
                     bundled,
                     available_tools: Vec::new(),
@@ -289,11 +290,13 @@ fn goose_extension_to_config(
                 uri: http.url,
                 envs: Envs::default(),
                 env_keys,
+                disabled_env_keys: vec![],
                 headers: http
                     .headers
                     .into_iter()
                     .map(|header| (header.name, header.value))
                     .collect(),
+                disabled_headers: std::collections::HashMap::new(),
                 timeout,
                 socket,
                 bundled,
@@ -420,6 +423,7 @@ mod tests {
                 "literal-secret".to_string(),
             )])),
             env_keys: vec!["SECRET_TOKEN".to_string()],
+            disabled_env_keys: vec![],
             timeout: Some(42),
             bundled: None,
             available_tools: vec![],
@@ -468,10 +472,12 @@ mod tests {
                 "literal-secret".to_string(),
             )])),
             env_keys: vec!["API_TOKEN".to_string()],
+            disabled_env_keys: vec![],
             headers: HashMap::from([(
                 "Authorization".to_string(),
                 "Bearer ${API_TOKEN}".to_string(),
             )]),
+            disabled_headers: HashMap::new(),
             timeout: Some(99),
             socket: Some("@egress.sock".to_string()),
             bundled: None,
@@ -596,6 +602,7 @@ mod tests {
             timeout,
             bundled,
             available_tools,
+            ..
         } = conversion.config
         else {
             panic!("expected stdio config");
@@ -685,6 +692,7 @@ mod tests {
             socket,
             bundled,
             available_tools,
+            ..
         } = conversion.config
         else {
             panic!("expected streamable http config");
@@ -731,6 +739,7 @@ mod tests {
             timeout,
             bundled,
             available_tools,
+            ..
         } = conversion.config
         else {
             panic!("expected builtin config");
@@ -762,6 +771,7 @@ mod tests {
             display_name,
             bundled,
             available_tools,
+            ..
         } = conversion.config
         else {
             panic!("expected platform config");

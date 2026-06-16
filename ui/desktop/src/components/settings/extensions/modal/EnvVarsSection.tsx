@@ -2,6 +2,7 @@ import React from 'react';
 import { Button } from '../../../ui/button';
 import { Plus, X, Edit } from 'lucide-react';
 import { Input } from '../../../ui/input';
+import { Switch } from '../../../ui/switch';
 import { cn } from '../../../../utils';
 import { defineMessages, useIntl } from '../../../../i18n';
 
@@ -37,10 +38,11 @@ const i18n = defineMessages({
 });
 
 interface EnvVarsSectionProps {
-  envVars: { key: string; value: string; isEdited?: boolean }[];
+  envVars: { key: string; value: string; isEdited?: boolean; enabled?: boolean }[];
   onAdd: (key: string, value: string) => void;
   onRemove: (index: number) => void;
   onChange: (index: number, field: 'key' | 'value', value: string) => void;
+  onToggle: (index: number) => void;
   submitAttempted: boolean;
   onPendingInputChange: (
     hasPendingInput: boolean,
@@ -53,6 +55,7 @@ export default function EnvVarsSection({
   onAdd,
   onRemove,
   onChange,
+  onToggle,
   submitAttempted,
   onPendingInputChange,
 }: EnvVarsSectionProps) {
@@ -139,64 +142,78 @@ export default function EnvVarsSection({
           {intl.formatMessage(i18n.envVarsDescription)}
         </p>
       </div>
-      <div className="grid grid-cols-[1fr_1fr_auto_auto] gap-2 items-center">
+      <div className="grid grid-cols-[auto_1fr_1fr_auto_auto] gap-2 items-center">
         {/* Existing environment variables */}
-        {envVars.map((envVar, index) => (
-          <React.Fragment key={index}>
-            <div className="relative">
-              <Input
-                value={envVar.key}
-                onChange={(e) => onChange(index, 'key', e.target.value)}
-                placeholder={intl.formatMessage(i18n.variableName)}
-                className={cn(
-                  'w-full text-text-primary border-border-primary hover:border-border-primary',
-                  isFieldInvalid(index, 'key') && 'border-red-500 focus:border-red-500'
-                )}
+        {envVars.map((envVar, index) => {
+          const isEnabled = envVar.enabled !== false;
+          return (
+            <React.Fragment key={index}>
+              <Switch
+                checked={isEnabled}
+                onCheckedChange={() => onToggle(index)}
+                variant="mono"
+                aria-label={`Toggle env var ${envVar.key}`}
               />
-            </div>
-            <div className="relative">
-              <Input
-                value={envVar.value}
-                readOnly={envVar.value === '••••••••' && !envVar.isEdited}
-                onChange={(e) => {
-                  // If this is the first edit of a placeholder value, clear it
-                  const newValue =
-                    envVar.value === '••••••••' && !envVar.isEdited ? '' : e.target.value;
-                  onChange(index, 'value', newValue);
-                }}
-                placeholder={intl.formatMessage(i18n.value)}
-                className={cn(
-                  'w-full border-border-primary',
-                  envVar.value === '••••••••' && !envVar.isEdited
-                    ? 'text-text-secondary opacity-60 cursor-not-allowed hover:border-border-primary'
-                    : 'text-text-primary hover:border-border-primary',
-                  isFieldInvalid(index, 'value') && 'border-red-500 focus:border-red-500'
-                )}
-              />
-            </div>
-            {envVar.value === '••••••••' && !envVar.isEdited && (
+              <div className="relative">
+                <Input
+                  value={envVar.key}
+                  onChange={(e) => onChange(index, 'key', e.target.value)}
+                  placeholder={intl.formatMessage(i18n.variableName)}
+                  disabled={!isEnabled}
+                  className={cn(
+                    'w-full text-text-primary border-border-primary hover:border-border-primary',
+                    !isEnabled && 'opacity-40 cursor-not-allowed',
+                    isFieldInvalid(index, 'key') && 'border-red-500 focus:border-red-500'
+                  )}
+                />
+              </div>
+              <div className="relative">
+                <Input
+                  value={envVar.value}
+                  readOnly={envVar.value === '••••••••' && !envVar.isEdited}
+                  onChange={(e) => {
+                    const newValue =
+                      envVar.value === '••••••••' && !envVar.isEdited ? '' : e.target.value;
+                    onChange(index, 'value', newValue);
+                  }}
+                  placeholder={intl.formatMessage(i18n.value)}
+                  disabled={!isEnabled}
+                  className={cn(
+                    'w-full border-border-primary',
+                    !isEnabled
+                      ? 'text-text-secondary opacity-40 cursor-not-allowed hover:border-border-primary'
+                      : envVar.value === '••••••••' && !envVar.isEdited
+                        ? 'text-text-secondary opacity-60 cursor-not-allowed hover:border-border-primary'
+                        : 'text-text-primary hover:border-border-primary',
+                    isFieldInvalid(index, 'value') && 'border-red-500 focus:border-red-500'
+                  )}
+                />
+              </div>
+              {envVar.value === '••••••••' && !envVar.isEdited && isEnabled && (
+                <Button
+                  onClick={() => handleEdit(index)}
+                  variant="ghost"
+                  className="group p-2 h-auto text-iconSubtle hover:bg-transparent"
+                >
+                  <Edit className="h-3 w-3 text-gray-400 group-hover:text-white group-hover:drop-shadow-sm transition-all" />
+                </Button>
+              )}
+              {(envVar.value !== '••••••••' || envVar.isEdited || !isEnabled) && (
+                <div className="w-8 h-8" />
+              )}
               <Button
-                onClick={() => handleEdit(index)}
+                onClick={() => onRemove(index)}
                 variant="ghost"
                 className="group p-2 h-auto text-iconSubtle hover:bg-transparent"
               >
-                <Edit className="h-3 w-3 text-gray-400 group-hover:text-white group-hover:drop-shadow-sm transition-all" />
+                <X className="h-3 w-3 text-gray-400 group-hover:text-white group-hover:drop-shadow-sm transition-all" />
               </Button>
-            )}
-            {(envVar.value !== '••••••••' || envVar.isEdited) && (
-              <div className="w-8 h-8"></div> /* Empty div to maintain grid spacing */
-            )}
-            <Button
-              onClick={() => onRemove(index)}
-              variant="ghost"
-              className="group p-2 h-auto text-iconSubtle hover:bg-transparent"
-            >
-              <X className="h-3 w-3 text-gray-400 group-hover:text-white group-hover:drop-shadow-sm transition-all" />
-            </Button>
-          </React.Fragment>
-        ))}
+            </React.Fragment>
+          );
+        })}
 
-        {/* Empty row with Add button */}
+        {/* Empty row with Add button — spans only the input columns */}
+        <div />
         <Input
           value={newKey}
           onChange={(e) => {

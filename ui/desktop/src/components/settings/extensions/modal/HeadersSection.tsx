@@ -2,6 +2,7 @@ import React from 'react';
 import { Button } from '../../../ui/button';
 import { Plus, X } from 'lucide-react';
 import { Input } from '../../../ui/input';
+import { Switch } from '../../../ui/switch';
 import { cn } from '../../../../utils';
 import { defineMessages, useIntl } from '../../../../i18n';
 
@@ -41,10 +42,11 @@ const i18n = defineMessages({
 });
 
 interface HeadersSectionProps {
-  headers: { key: string; value: string; isEdited?: boolean }[];
+  headers: { key: string; value: string; isEdited?: boolean; enabled?: boolean }[];
   onAdd: (key: string, value: string) => void;
   onRemove: (index: number) => void;
   onChange: (index: number, field: 'key' | 'value', value: string) => void;
+  onToggle: (index: number) => void;
   submitAttempted: boolean;
   onPendingInputChange: (
     hasPendingInput: boolean,
@@ -57,6 +59,7 @@ export default function HeadersSection({
   onAdd,
   onRemove,
   onChange,
+  onToggle,
   submitAttempted,
   onPendingInputChange,
 }: HeadersSectionProps) {
@@ -137,43 +140,57 @@ export default function HeadersSection({
           {intl.formatMessage(i18n.headersDescription)}
         </p>
       </div>
-      <div className="grid grid-cols-[1fr_1fr_auto] gap-2 items-center">
+      <div className="grid grid-cols-[auto_1fr_1fr_auto] gap-2 items-center">
         {/* Existing headers */}
-        {headers.map((header, index) => (
-          <React.Fragment key={index}>
-            <div className="relative">
-              <Input
-                value={header.key}
-                onChange={(e) => onChange(index, 'key', e.target.value)}
-                placeholder={intl.formatMessage(i18n.headerName)}
-                className={cn(
-                  'w-full text-text-primary border-border-primary hover:border-border-primary',
-                  isFieldInvalid(index, 'key') && 'border-red-500 focus:border-red-500'
-                )}
+        {headers.map((header, index) => {
+          const isEnabled = header.enabled !== false;
+          return (
+            <React.Fragment key={index}>
+              <Switch
+                checked={isEnabled}
+                onCheckedChange={() => onToggle(index)}
+                variant="mono"
+                aria-label={`Toggle header ${header.key}`}
               />
-            </div>
-            <div className="relative">
-              <Input
-                value={header.value}
-                onChange={(e) => onChange(index, 'value', e.target.value)}
-                placeholder={intl.formatMessage(i18n.value)}
-                className={cn(
-                  'w-full text-text-primary border-border-primary hover:border-border-primary',
-                  isFieldInvalid(index, 'value') && 'border-red-500 focus:border-red-500'
-                )}
-              />
-            </div>
-            <Button
-              onClick={() => onRemove(index)}
-              variant="ghost"
-              className="group p-2 h-auto text-iconSubtle hover:bg-transparent"
-            >
-              <X className="h-3 w-3 text-gray-400 group-hover:text-white group-hover:drop-shadow-sm transition-all" />
-            </Button>
-          </React.Fragment>
-        ))}
+              <div className="relative">
+                <Input
+                  value={header.key}
+                  onChange={(e) => onChange(index, 'key', e.target.value)}
+                  placeholder={intl.formatMessage(i18n.headerName)}
+                  disabled={!isEnabled}
+                  className={cn(
+                    'w-full text-text-primary border-border-primary hover:border-border-primary',
+                    !isEnabled && 'opacity-40 cursor-not-allowed',
+                    isFieldInvalid(index, 'key') && 'border-red-500 focus:border-red-500'
+                  )}
+                />
+              </div>
+              <div className="relative">
+                <Input
+                  value={header.value}
+                  onChange={(e) => onChange(index, 'value', e.target.value)}
+                  placeholder={intl.formatMessage(i18n.value)}
+                  disabled={!isEnabled}
+                  className={cn(
+                    'w-full text-text-primary border-border-primary hover:border-border-primary',
+                    !isEnabled && 'opacity-40 cursor-not-allowed',
+                    isFieldInvalid(index, 'value') && 'border-red-500 focus:border-red-500'
+                  )}
+                />
+              </div>
+              <Button
+                onClick={() => onRemove(index)}
+                variant="ghost"
+                className="group p-2 h-auto text-iconSubtle hover:bg-transparent"
+              >
+                <X className="h-3 w-3 text-gray-400 group-hover:text-white group-hover:drop-shadow-sm transition-all" />
+              </Button>
+            </React.Fragment>
+          );
+        })}
 
-        {/* Empty row with Add button */}
+        {/* Empty row with Add button — spans only the input columns */}
+        <div />
         <Input
           value={newKey}
           onChange={(e) => {

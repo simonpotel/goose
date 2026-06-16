@@ -4984,6 +4984,13 @@
               "description": {
                 "type": "string"
               },
+              "disabled_env_keys": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Env keys that are saved but currently disabled (not injected into the process)"
+              },
               "env_keys": {
                 "type": "array",
                 "items": {
@@ -5115,6 +5122,20 @@
               },
               "description": {
                 "type": "string"
+              },
+              "disabled_env_keys": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Env keys that are saved but currently disabled (not injected into the process)"
+              },
+              "disabled_headers": {
+                "type": "object",
+                "description": "Headers that are saved but currently disabled (not sent to the server)",
+                "additionalProperties": {
+                  "type": "string"
+                }
               },
               "env_keys": {
                 "type": "array",
