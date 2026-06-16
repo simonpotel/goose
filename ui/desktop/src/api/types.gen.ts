@@ -419,13 +419,7 @@ export type ExtensionConfig = {
     available_tools?: Array<string>;
     bundled?: boolean | null;
     description: string;
-    /**
-     * Env keys that are saved but currently disabled (not injected into the process)
-     */
     disabled_env_keys?: Array<string>;
-    /**
-     * Headers that are saved but currently disabled (not sent to the server)
-     */
     disabled_headers?: {
         [key: string]: string;
     };
